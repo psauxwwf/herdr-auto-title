@@ -1,12 +1,12 @@
 id = "herdr-auto-title"
 name = "Auto Title"
-version = "0.1.0"
+version = "0.0.1"
 min_herdr_version = "0.9.5"
 description = "Name panes and numbered tabs from shell activity"
 platforms = ["linux"]
 
 [[build]]
-command = ["go", "build", "-trimpath", "-o", "bin/herdr-auto-title", "./cmd/herdr-auto-title"]
+command = ["sh", "scripts/install-release.sh"]
 
 [[startup]]
 command = ["./bin/herdr-auto-title", "refresh"]

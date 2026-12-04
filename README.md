@@ -1,49 +1,51 @@
 # Herdr Auto Title
 
-A Linux Herdr 0.9.5+ plugin written in Go. An interactive Zsh hook reports
-the command before execution and the current directory at the next prompt.
-The plugin names the pane and tab, prefixes tab names with their current
-1-based position, and limits each displayed name to 32 Unicode characters.
+A Herdr plugin written in Go for naming panes and numbered tabs from shell
+activity. An interactive Zsh hook reports the current command and directory.
 
-Tab creation, closing and moving trigger an immediate renumber. Each
-participating shell also starts a watcher that restores the expected tab
-names every 10 seconds. With several panes in a tab, the latest shell event
-sets the tab title; each pane keeps its own title. A manual tab rename is
-overwritten on the next refresh.
+## Install from GitHub
 
-## Build and link
+The published binary supports **Linux amd64**. Installation requires Herdr
+0.9.5 or newer, Git, curl, tar, and sha256sum; Go is not needed.
 
 ```sh
-task test
-task build
+herdr plugin install psauxwwf/herdr-auto-title
+```
+
+Herdr checks out the plugin and runs `scripts/install-release.sh`, which
+downloads the pinned `v0.0.1` release, verifies its SHA-256 checksum, and
+installs the binary into the plugin directory.
+
+The existing `v0.0.1` Git tag still contains the Go build step; install from
+the default branch after the release installer changes are published.
+
+If a local copy is already linked, unlink it first with
+`herdr plugin unlink herdr-auto-title`.
+
+## Build and link locally
+
+```sh
+go build -o bin/herdr-auto-title ./cmd/herdr-auto-title
 herdr plugin link "$PWD"
 ```
 
-Local linking does not build the binary. GitHub installation builds with Go
-1.23 or newer; a prebuilt release installer is intentionally not configured
-until there is a published release. `task package` creates a Linux amd64
-archive.
+Building locally requires Go 1.23 or newer. `herdr plugin link` does not run the
+manifest's install step; rebuild after changing the Go code. Linking changes
+the current Herdr installation.
 
-To exercise the real 10-second watcher and Zsh/Herdr restarts in a separate
-temporary Herdr session (requires `herdr`, `zsh`, and `/tmp/opencode`):
-
-```sh
-HERDR_AUTO_TITLE_INTEGRATION=1 go test -v -run '^TestHerdrWatcherRestarts$' -count=1 -timeout=120s ./cmd/herdr-auto-title
-```
-
-Source the script from `.zshrc`, using the path to the linked checkout:
+Install the Oh My Zsh wrapper (requires `jq`):
 
 ```zsh
-[[ -r "$HOME/dev/_/herdr-auto-title/scripts/herdr-auto-title.zsh" ]] &&
-  source "$HOME/dev/_/herdr-auto-title/scripts/herdr-auto-title.zsh"
+plugin_root=$(herdr plugin list --json | jq -er '.result.plugins[] | select(.plugin_id == "herdr-auto-title" and .enabled == true) | .plugin_root')
+mkdir -p "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/herdr-title"
+cp "$plugin_root/scripts/herdr-title.plugin.zsh" "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/herdr-title/herdr-title.plugin.zsh"
 ```
 
-For a different installation, change that path to its plugin root. Restart
-Zsh after rebuilding or changing the hook. The hook is inactive outside a
-Herdr pane or when the binary is unavailable. The shell's and Herdr server's
-`HOME`/`XDG_CACHE_HOME` must resolve to the same cache directory.
+Add `herdr-title` to the Oh My Zsh `plugins` array and restart Zsh. The hook is
+inactive outside a Herdr pane or when the plugin is disabled. The shell and
+Herdr server must use the same `HOME`/`XDG_CACHE_HOME`.
 
-Add the actions to `~/.config/herdr/config.toml` and reload the config:
+Add bindings of your choice to `~/.config/herdr/config.toml`:
 
 ```toml
 [[keys.command]]
@@ -59,39 +61,53 @@ command = "herdr-auto-title.close-pane"
 description = "close pane and refresh tab numbers"
 ```
 
-`new-tab` creates a tab after the action's original pane's tab and focuses
-it. If a later step fails, the newly created tab is left intact and its ID is
-reported in the plugin log. `close-pane` closes the original pane and refreshes
-remaining tabs. Context is checked before either action.
+Replace the keys if they are already in use, then reload:
 
 ```sh
 herdr server reload-config
+```
+
+The plugin numbers tabs by their current position and refreshes them when tabs
+are created, closed, or moved. Each shell also starts a watcher that restores
+titles every 10 seconds. With several panes in a tab, the latest shell event
+sets the tab title; each pane keeps its own title. Manual tab names are
+overwritten on refresh.
+
+`new-tab` creates and focuses a tab after the current one; `close-pane` closes
+the current pane and refreshes the remaining tabs. If tab creation partially
+fails, the new tab is left intact and its ID is reported in the plugin log:
+
+```sh
 herdr plugin log list --plugin herdr-auto-title
 ```
 
-Existing Zsh shells still have their old hooks. Before replacing an existing
-`herdr-title` integration, stop its watchdog in each such shell and restart:
+Commands can contain passwords or tokens: their text is visible in titles,
+and the first 32 characters of expected titles are stored in a private cache
+under `${XDG_CACHE_HOME:-~/.cache}/herdr-auto-title`.
+
+When replacing the old `herdr-title` integration, stop its watcher and restart
+each existing Zsh:
 
 ```zsh
 (( $+functions[_herdr_tab_title_watch_stop] )) && _herdr_tab_title_watch_stop
 exec zsh
 ```
 
-## Security and lifecycle
+## Development
 
-The exact command is displayed in the UI. Commands containing passwords,
-tokens, or other sensitive information can therefore be visible to other
-viewers. The first 32 characters of each expected base title are stored in a
-private per-socket cache under `${XDG_CACHE_HOME:-~/.cache}/herdr-auto-title`;
-the cache is not a secret store. No command text is put in plugin command logs
-or passed as process arguments.
+```sh
+task check
+task test
+task build
+```
 
-The Zsh watcher stops at shell exit, detects an exited shell, and replaces an
-older watcher for the same shell PID. `[[startup]]` is a one-shot refresh,
-not a managed daemon. Event hooks and actions require the plugin to be linked
-and enabled; the sourced Zsh hook runs independently, so remove it from
-`.zshrc` and restart existing shells when unlinking the plugin.
+`task build-linux` produces a static Linux amd64 binary. `task release
+VERSION=<tag>` packages that binary and publishes a GitHub release.
+After publishing a new release, update `version` and `checksum` in
+`scripts/install-release.sh` and the version in `herdr-plugin.toml`, then
+commit and push those changes. Installation from a Git ref uses the installer
+at that ref; the `v0.0.1` tag contains the old Go build step.
 
-To undo the installation, restore the prior keybindings, remove the source
-line from `.zshrc`, restart the affected shells, and unlink the plugin with
-`herdr plugin unlink herdr-auto-title`. The plugin cache is left in place.
+To unregister a linked plugin, use `herdr plugin unlink herdr-auto-title`.
+Remove `herdr-title` from the Oh My Zsh plugins array and restart existing
+shells to stop their hooks. The plugin cache is left in place.
