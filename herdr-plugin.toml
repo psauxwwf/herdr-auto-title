@@ -1,6 +1,6 @@
 id = "herdr-auto-title"
 name = "Auto Title"
-version = "0.0.1"
+version = "0.0.2"
 min_herdr_version = "0.9.5"
 description = "Name panes and numbered tabs from shell activity"
 platforms = ["linux"]

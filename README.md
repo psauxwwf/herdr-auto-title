@@ -13,11 +13,11 @@ herdr plugin install psauxwwf/herdr-auto-title
 ```
 
 Herdr checks out the plugin and runs `scripts/install-release.sh`, which
-downloads the pinned `v0.0.1` release, verifies its SHA-256 checksum, and
+downloads the pinned `v0.0.2` release, verifies its SHA-256 checksum, and
 installs the binary into the plugin directory.
 
-The existing `v0.0.1` Git tag still contains the Go build step; install from
-the default branch after the release installer changes are published.
+The existing `v0.0.2` Git tag still points to an installer pinned to `v0.0.1`;
+install from the default branch to get the `v0.0.2` binary.
 
 If a local copy is already linked, unlink it first with
 `herdr plugin unlink herdr-auto-title`.
@@ -106,7 +106,8 @@ VERSION=<tag>` packages that binary and publishes a GitHub release.
 After publishing a new release, update `version` and `checksum` in
 `scripts/install-release.sh` and the version in `herdr-plugin.toml`, then
 commit and push those changes. Installation from a Git ref uses the installer
-at that ref; the `v0.0.1` tag contains the old Go build step.
+at that ref; the `v0.0.1` tag contains the old Go build step and `v0.0.2`
+pins the `v0.0.1` binary.
 
 To unregister a linked plugin, use `herdr plugin unlink herdr-auto-title`.
 Remove `herdr-title` from the Oh My Zsh plugins array and restart existing

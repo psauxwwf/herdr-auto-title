@@ -2,8 +2,8 @@
 set -eu
 
 # Keep the release tag and checksum in sync with the published GitHub asset.
-version=v0.0.1
-checksum=7e725f45e43922b1d9a50a21360e20f0294b1b54e96981901814629e557cfcd1
+version=v0.0.2
+checksum=5fc5090066b25c24ab02e17cf3d643485ba858e731b9d88ec8865f61c4ce0082
 asset=herdr-auto-title_linux_amd64.tar.gz
 url="https://github.com/psauxwwf/herdr-auto-title/releases/download/$version/$asset"
 
