@@ -1,0 +1,48 @@
+---
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: "3"
+
+vars:
+  GOBIN: go
+  BIN: "{{.ROOT_DIR}}/bin"
+  APP: herdr-auto-title
+  APP_BIN: "{{.BIN}}/{{.APP}}"
+  RELEASE_DIR: "{{.BIN}}/linux_amd64"
+  RELEASE_LINUX_ARCHIVE: "{{.BIN}}/{{.APP}}_linux_amd64.tar.gz"
+  LDFLAGS: "-w -s -buildid="
+
+tasks:
+  setup:
+    internal: true
+    silent: true
+    cmds:
+      - mkdir -p "{{.BIN}}"
+  check:
+    desc: Run Go static analysis
+    cmds:
+      - "{{.GOBIN}} vet ./..."
+  test:
+    desc: Run Go tests
+    deps: [check]
+    cmds:
+      - "{{.GOBIN}} test -race ./..."
+  build:
+    desc: Build the plugin
+    deps: [setup]
+    cmds:
+      - "{{.GOBIN}} build -trimpath -o '{{.APP_BIN}}' ./cmd/{{.APP}}"
+  build-linux:
+    desc: Build a static Linux amd64 binary
+    deps: [setup]
+    env:
+      CGO_ENABLED: "0"
+      GOARCH: amd64
+      GOOS: linux
+    cmds:
+      - mkdir -p "{{.RELEASE_DIR}}"
+      - "{{.GOBIN}} build -trimpath -ldflags='{{.LDFLAGS}}' -o '{{.RELEASE_DIR}}/{{.APP}}' ./cmd/{{.APP}}"
+  package:
+    desc: Package the Linux amd64 binary
+    deps: [build-linux]
+    cmds:
+      - tar -czf "{{.RELEASE_LINUX_ARCHIVE}}" -C "{{.RELEASE_DIR}}" "{{.APP}}"

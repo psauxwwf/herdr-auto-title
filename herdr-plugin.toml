@@ -1,0 +1,46 @@
+id = "herdr-auto-title"
+name = "Auto Title"
+version = "0.1.0"
+min_herdr_version = "0.9.5"
+description = "Name panes and numbered tabs from shell activity"
+platforms = ["linux"]
+
+[[build]]
+command = ["go", "build", "-trimpath", "-o", "bin/herdr-auto-title", "./cmd/herdr-auto-title"]
+
+[[startup]]
+command = ["./bin/herdr-auto-title", "refresh"]
+
+[[actions]]
+id = "new-tab"
+title = "Create tab after current"
+contexts = ["pane"]
+command = ["./bin/herdr-auto-title", "new-tab"]
+
+[[actions]]
+id = "close-pane"
+title = "Close pane and refresh tabs"
+contexts = ["pane"]
+command = ["./bin/herdr-auto-title", "close-pane"]
+
+[[actions]]
+id = "refresh"
+title = "Refresh tab titles"
+contexts = ["workspace"]
+command = ["./bin/herdr-auto-title", "refresh"]
+
+[[events]]
+on = "tab.created"
+command = ["./bin/herdr-auto-title", "refresh"]
+
+[[events]]
+on = "tab.closed"
+command = ["./bin/herdr-auto-title", "refresh"]
+
+[[events]]
+on = "tab.moved"
+command = ["./bin/herdr-auto-title", "refresh"]
+
+[[events]]
+on = "pane.moved"
+command = ["./bin/herdr-auto-title", "refresh"]
